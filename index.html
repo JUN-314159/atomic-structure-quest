@@ -1,0 +1,475 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomic Adventure Quest</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#101b38,#203c68);
+  color:#f5f7ff;min-height:100vh;padding:20px;
+}
+.container{max-width:850px;margin:auto}
+header{text-align:center;padding:25px 10px}
+header h1{font-size:clamp(28px,6vw,44px);margin:8px 0}
+header p{color:#c6d6f5}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+button{
+  border:0;border-radius:12px;padding:13px 18px;
+  font-size:16px;font-weight:bold;cursor:pointer;
+}
+.lang{background:#e6edff;color:#172747}
+.card{
+  background:#ffffff12;border:1px solid #ffffff30;
+  border-radius:20px;padding:22px;margin:16px 0;
+  box-shadow:0 8px 25px #0002;
+}
+.stage{
+  width:100%;text-align:left;margin:10px 0;
+  background:#ffffff15;color:white;border:1px solid #ffffff35;
+  padding:18px;border-radius:14px;
+}
+.stage:hover,.answer:hover{background:#ffffff30}
+.stage small{display:block;color:#c6d6f5;margin-top:6px}
+.primary{background:#66e0c2;color:#102c3a}
+.secondary{background:#dce8ff;color:#18345b}
+.answer{
+  display:block;width:100%;text-align:left;margin:10px 0;
+  background:#ffffff18;color:white;border:1px solid #ffffff45;
+  line-height:1.5;
+}
+.answer:disabled{cursor:default;opacity:1}
+.correct{background:#176c55!important;border-color:#55e2ae!important}
+.wrong{background:#873d4c!important;border-color:#ff8999!important}
+.muted{color:#c6d6f5}
+.progress{height:10px;background:#ffffff25;border-radius:20px;overflow:hidden}
+.bar{height:100%;width:0;background:#66e0c2;transition:.3s}
+.hidden{display:none}
+#question{font-size:22px;line-height:1.5}
+#explanation{line-height:1.6;color:#d9e6ff}
+#feedback{font-weight:bold;margin-top:12px}
+.footer{text-align:center;color:#aebfe0;font-size:13px;padding:20px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="top">
+    <span id="levelLabel">SCIENCE • CHEMISTRY</span>
+    <button class="lang" onclick="toggleLang()" id="langButton">中文</button>
+  </div>
+  <h1 id="title">⚛️ Atomic Adventure Quest</h1>
+  <p id="subtitle">Discover atoms, isotopes and electron arrangements!</p>
+</header>
+
+<section id="home" class="card">
+  <h2 id="chooseTitle">Choose Your Mission</h2>
+  <p class="muted" id="intro">Complete each stage and become an atom expert!</p>
+  <div id="stageList"></div>
+  <div class="card">
+    <h3 id="progressTitle">Your Progress</h3>
+    <div class="progress"><div class="bar" id="homeBar"></div></div>
+    <p id="progressText" class="muted">0 / 3 stages completed</p>
+    <button class="secondary" onclick="showWrong()" id="wrongButton">📒 Wrong Answer Notebook</button>
+    <button class="secondary" onclick="resetGame()" id="resetButton">Reset Progress</button>
+  </div>
+</section>
+
+<section id="quiz" class="card hidden">
+  <div class="top">
+    <button class="secondary" onclick="goHome()" id="homeButton">← Home</button>
+    <span id="stageName"></span>
+  </div>
+  <p class="muted" id="questionNumber"></p>
+  <div class="progress"><div class="bar" id="quizBar"></div></div>
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="feedback"></p>
+  <p id="explanation"></p>
+  <button class="primary hidden" id="nextButton" onclick="nextQuestion()">Next →</button>
+</section>
+
+<section id="result" class="card hidden">
+  <h2 id="resultTitle">Mission Complete!</h2>
+  <h1 id="resultStars">⭐⭐⭐</h1>
+  <h2 id="resultScore"></h2>
+  <p id="resultMessage"></p>
+  <button class="primary" onclick="goHome()" id="resultHome">Back to Missions</button>
+  <button class="secondary" onclick="retryStage()" id="retryButton">Try Again</button>
+</section>
+
+<section id="wrongPage" class="card hidden">
+  <button class="secondary" onclick="goHome()" id="wrongHome">← Home</button>
+  <h2 id="wrongTitle">📒 Wrong Answer Notebook</h2>
+  <div id="wrongList"></div>
+</section>
+
+<div class="footer">⚛️ Atomic Adventure Quest • Learn Science Through Play</div>
+</div>
+
+<script>
+const translations={
+en:{
+title:"⚛️ Atomic Adventure Quest",
+subtitle:"Discover atoms, isotopes and electron arrangements!",
+choose:"Choose Your Mission",
+intro:"Complete each stage and become an atom expert!",
+progress:"Your Progress",
+stages:["Atoms and Elements","Isotopes","Electronic Configuration"],
+descriptions:["Explore the basic structure of atoms.","Learn about atoms of the same element.","Discover how electrons are arranged in shells."],
+home:"← Home",next:"Next →",start:"Start Mission →",
+wrong:"📒 Wrong Answer Notebook",reset:"Reset Progress",
+completed:"stages completed",question:"Question",
+correct:"Correct! Well done!",incorrect:"Not quite! Try to remember this.",
+finish:"Mission Complete!",perfect:"Perfect score! Amazing work!",
+great:"Great effort! Keep learning!",
+retry:"Try Again",back:"Back to Missions",
+empty:"No wrong answers yet. Great work!",
+confirm:"Are you sure you want to reset all progress?",
+score:"Score",of:"of",explain:"Explanation: "
+},
+zh:{
+title:"⚛️ 原子探险任务",
+subtitle:"探索原子、同位素和电子排布！",
+choose:"选择你的任务",
+intro:"完成每个关卡，成为原子知识小专家！",
+progress:"学习进度",
+stages:["原子与元素","同位素","电子排布"],
+descriptions:["探索原子的基本结构。","学习同一种元素的不同原子。","了解电子在电子层中的排列。"],
+home:"← 返回主页",next:"下一题 →",start:"开始挑战 →",
+wrong:"📒 错题本",reset:"重置进度",
+completed:"个关卡已完成",question:"第",
+correct:"回答正确！做得好！",incorrect:"不太对哦！记住这个知识点。",
+finish:"关卡完成！",perfect:"满分！太棒了！",
+great:"继续努力，你会越来越棒！",
+retry:"再试一次",back:"返回关卡",
+empty:"还没有错题，太棒了！",
+confirm:"确定要重置所有进度吗？",
+score:"得分",of:"题目",explain:"知识讲解："
+}
+};
+
+const stages=[
+[
+{
+q:["What is an atom?","什么是原子？"],
+a:["The smallest unit of an element that retains its chemical properties","A type of molecule","A group of cells","A type of energy"],
+z:["保留元素化学性质的最小单位","一种分子","一组细胞","一种能量"],
+c:0,
+e:["An atom is the basic building block of an element.","原子是构成元素的基本单位。"]
+},
+{
+q:["Which particles are found in the nucleus of an atom?","原子核中有哪些粒子？"],
+a:["Electrons only","Protons and neutrons","Protons and electrons","Neutrons and electrons"],
+z:["只有电子","质子和中子","质子和电子","中子和电子"],
+c:1,
+e:["The nucleus contains protons and neutrons. Electrons are found outside the nucleus.","原子核中有质子和中子。电子位于原子核外。"]
+},
+{
+q:["What is the charge of a proton?","质子带什么电荷？"],
+a:["Negative","Neutral","Positive","No mass"],
+z:["负电","不带电","正电","没有质量"],
+c:2,
+e:["A proton has a positive charge.","质子带正电。"]
+},
+{
+q:["What is the charge of an electron?","电子带什么电荷？"],
+a:["Positive","Negative","Neutral","Both positive and negative"],
+z:["正电","负电","不带电","同时带正电和负电"],
+c:1,
+e:["An electron has a negative charge.","电子带负电。"]
+},
+{
+q:["What does the atomic number tell us?","原子序数告诉我们什么？"],
+a:["Number of neutrons","Number of protons","Number of shells","Number of molecules"],
+z:["中子的数量","质子的数量","电子层的数量","分子的数量"],
+c:1,
+e:["The atomic number equals the number of protons in an atom.","原子序数等于原子中的质子数。"]
+},
+{
+q:["A neutral atom has 8 protons. How many electrons does it have?","一个中性原子有8个质子，它有多少个电子？"],
+a:["6","7","8","16"],
+z:["6","7","8","16"],
+c:2,
+e:["A neutral atom has equal numbers of protons and electrons.","中性原子的质子数和电子数相等。"]
+},
+{
+q:["Which particle has almost no mass compared with protons and neutrons?","与质子和中子相比，哪种粒子的质量非常小？"],
+a:["Proton","Neutron","Electron","Nucleus"],
+z:["质子","中子","电子","原子核"],
+c:2,
+e:["An electron has a much smaller mass than a proton or neutron.","电子的质量远小于质子和中子。"]
+},
+{
+q:["Which statement about elements is correct?","关于元素，哪一个说法正确？"],
+a:["All elements have the same number of protons","Each element has a unique number of protons","Elements contain no atoms","Elements are made only of electrons"],
+z:["所有元素的质子数都相同","每种元素都有独特的质子数","元素不含原子","元素只由电子组成"],
+c:1,
+e:["An element is identified by its number of protons.","元素由其质子数来确定。"]
+}
+],
+[
+{
+q:["What are isotopes?","什么是同位素？"],
+a:["Atoms with the same protons but different neutrons","Atoms with different protons but the same neutrons","Atoms with no electrons","Atoms of different elements mixed together"],
+z:["质子数相同但中子数不同的原子","质子数不同但中子数相同的原子","没有电子的原子","不同元素混合在一起"],
+c:0,
+e:["Isotopes are atoms of the same element with the same number of protons but different numbers of neutrons.","同位素是同一种元素的原子，它们的质子数相同，但中子数不同。"]
+},
+{
+q:["What is the mass number?","什么是质量数？"],
+a:["Protons + electrons","Neutrons + electrons","Protons + neutrons","Protons only"],
+z:["质子数＋电子数","中子数＋电子数","质子数＋中子数","只有质子数"],
+c:2,
+e:["Mass number = number of protons + number of neutrons.","质量数＝质子数＋中子数。"]
+},
+{
+q:["An atom has mass number 23 and atomic number 11. How many neutrons does it have?","一个原子的质量数是23，原子序数是11。它有多少个中子？"],
+a:["11","12","23","34"],
+z:["11","12","23","34"],
+c:1,
+e:["Neutrons = mass number − atomic number = 23 − 11 = 12.","中子数＝质量数－原子序数＝23－11＝12。"]
+},
+{
+q:["Which pair has the same number of neutrons?","哪一组原子具有相同数量的中子？"],
+a:["⁶⁴₂₉Cu and ⁶⁵₃₀Zn","⁶⁴₂₉Cu and ⁶⁴₃₀Zn","⁶⁵₂₉Cu and ⁶⁴₃₀Zn","⁶⁵₂₉Cu and ⁶⁵₃₀Zn"],
+z:["⁶⁴₂₉Cu 和 ⁶⁵₃₀Zn","⁶⁴₂₉Cu 和 ⁶⁴₃₀Zn","⁶⁵₂₉Cu 和 ⁶⁴₃₀Zn","⁶⁵₂₉Cu 和 ⁶⁵₃₀Zn"],
+c:0,
+e:["⁶⁴Cu has 64 − 29 = 35 neutrons. ⁶⁵Zn has 65 − 30 = 35 neutrons.","⁶⁴Cu有64－29＝35个中子。⁶⁵Zn有65－30＝35个中子。"]
+},
+{
+q:["Two isotopes of the same element have different numbers of...","同一种元素的两种同位素，中子数不同。它们还会有什么不同？"],
+a:["Protons","Neutrons","Atomic number","Element identity"],
+z:["质子","中子","原子序数","元素种类"],
+c:1,
+e:["Isotopes have different numbers of neutrons, so their mass numbers are different.","同位素的中子数不同，因此质量数也不同。"]
+},
+{
+q:["Carbon-12 has 6 protons. How many neutrons does it have?","碳-12有6个质子。它有多少个中子？"],
+a:["6","12","18","3"],
+z:["6","12","18","3"],
+c:0,
+e:["12 − 6 = 6 neutrons.","12－6＝6个中子。"]
+},
+{
+q:["Do isotopes of the same element have the same atomic number?","同一种元素的同位素具有相同的原子序数吗？"],
+a:["Yes","No","Only sometimes","Only if they have the same mass"],
+z:["是","不是","有时","只有质量数相同时才是"],
+c:0,
+e:["Yes. They have the same number of protons, so their atomic numbers are the same.","是的。它们的质子数相同，因此原子序数也相同。"]
+},
+{
+q:["An atom has 17 protons and 18 neutrons. What is its mass number?","一个原子有17个质子和18个中子。它的质量数是多少？"],
+a:["17","18","35","1"],
+z:["17","18","35","1"],
+c:2,
+e:["Mass number = 17 + 18 = 35.","质量数＝17＋18＝35。"]
+}
+],
+[
+{
+q:["Where are electrons found in an atom?","电子位于原子的哪里？"],
+a:["Inside protons","In shells around the nucleus","Inside neutrons","Only in the nucleus"],
+z:["质子内部","围绕原子核的电子层中","中子内部","只在原子核中"],
+c:1,
+e:["Electrons are arranged in shells around the nucleus.","电子排列在原子核周围的电子层中。"]
+},
+{
+q:["How many electrons can the first electron shell hold?","第一电子层最多能容纳多少个电子？"],
+a:["2","8","18","32"],
+z:["2","8","18","32"],
+c:0,
+e:["The first shell can hold a maximum of 2 electrons.","第一电子层最多能容纳2个电子。"]
+},
+{
+q:["What is the electronic configuration of oxygen? Oxygen has 8 electrons.","氧原子有8个电子。它的电子排布是什么？"],
+a:["2,6","2,8","8","4,4"],
+z:["2,6","2,8","8","4,4"],
+c:0,
+e:["Oxygen has 2 electrons in the first shell and 6 in the second: 2,6.","氧原子的第一层有2个电子，第二层有6个电子：2,6。"]
+},
+{
+q:["What is the electronic configuration of sodium? Sodium has 11 electrons.","钠原子有11个电子。它的电子排布是什么？"],
+a:["2,9","2,8,1","2,7,2","11"],
+z:["2,9","2,8,1","2,7,2","11"],
+c:1,
+e:["Sodium has the electronic configuration 2,8,1.","钠原子的电子排布是2,8,1。"]
+},
+{
+q:["How many electrons are in the outer shell of magnesium? Its configuration is 2,8,2.","镁的电子排布是2,8,2。它最外层有多少个电子？"],
+a:["2","8","10","12"],
+z:["2","8","10","12"],
+c:0,
+e:["The outer shell is the last number in 2,8,2. Therefore, it has 2 electrons.","最外层是2,8,2中的最后一个数字，因此有2个电子。"]
+},
+{
+q:["Which element has the electronic configuration 2,8,7?","哪种元素的电子排布是2,8,7？"],
+a:["Neon","Chlorine","Sodium","Magnesium"],
+z:["氖","氯","钠","镁"],
+c:1,
+e:["2 + 8 + 7 = 17 electrons. Element 17 is chlorine.","2＋8＋7＝17个电子。第17号元素是氯。"]
+},
+{
+q:["How many electrons does a neutral atom with atomic number 20 have?","原子序数为20的中性原子有多少个电子？"],
+a:["10","18","20","40"],
+z:["10","18","20","40"],
+c:2,
+e:["A neutral atom has the same number of electrons and protons. It has 20 electrons.","中性原子的电子数等于质子数，因此有20个电子。"]
+},
+{
+q:["Which electronic configuration represents calcium with 20 electrons?","哪一个电子排布代表有20个电子的钙原子？"],
+a:["2,8,8,2","2,8,10","2,8,9,1","2,10,8"],
+z:["2,8,8,2","2,8,10","2,8,9,1","2,10,8"],
+c:0,
+e:["For the first 20 elements, calcium is arranged as 2,8,8,2.","对于前20种元素，钙的电子排布是2,8,8,2。"]
+}
+]
+];
+
+let lang="en",currentStage=0,index=0,score=0,answered=false;
+let completed=JSON.parse(localStorage.getItem("atomicCompleted")||"{}");
+let wrongSaved=JSON.parse(localStorage.getItem("atomicWrong")||"[]");
+let order=[];
+
+function t(key){return translations[lang][key]}
+function text(item){return item[lang==="en"?0:1]}
+
+function toggleLang(){
+  lang=lang==="en"?"zh":"en";
+  document.documentElement.lang=lang==="en"?"en":"zh-CN";
+  document.getElementById("langButton").textContent=lang==="en"?"中文":"English";
+  updateHome();
+  if(!document.getElementById("quiz").classList.contains("hidden"))renderQuestion();
+  if(!document.getElementById("result").classList.contains("hidden"))renderResult();
+  if(!document.getElementById("wrongPage").classList.contains("hidden"))showWrong();
+}
+
+function updateHome(){
+  document.getElementById("title").textContent=t("title");
+  document.getElementById("subtitle").textContent=t("subtitle");
+  document.getElementById("chooseTitle").textContent=t("choose");
+  document.getElementById("intro").textContent=t("intro");
+  document.getElementById("progressTitle").textContent=t("progress");
+  document.getElementById("wrongButton").textContent=t("wrong");
+  document.getElementById("resetButton").textContent=t("reset");
+  document.getElementById("homeButton").textContent=t("home");
+  document.getElementById("nextButton").textContent=t("next");
+  document.getElementById("resultHome").textContent=t("back");
+  document.getElementById("retryButton").textContent=t("retry");
+  document.getElementById("wrongHome").textContent=t("home");
+  document.getElementById("wrongTitle").textContent=t("wrong");
+  document.getElementById("stageList").innerHTML="";
+  let names=t("stages"),descs=t("descriptions");
+  for(let i=0;i<3;i++){
+    let b=document.createElement("button");
+    b.className="stage";
+    b.innerHTML="<strong>"+["⚛️ ","🧬 ","🔵 "][i]+names[i]+"</strong><small>"+descs[i]+"</small><small>"+(completed[i]?"⭐ Completed":"8 Questions • Start →")+"</small>";
+    b.onclick=()=>startStage(i);
+    document.getElementById("stageList").appendChild(b);
+  }
+  let count=Object.keys(completed).length;
+  document.getElementById("homeBar").style.width=(count/3*100)+"%";
+  document.getElementById("progressText").textContent=count+" / 3 "+t("completed");
+}
+function hideAll(){
+  ["home","quiz","result","wrongPage"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+}
+function startStage(n){
+  currentStage=n;index=0;score=0;answered=false;
+  order=stages[n].map((_,i)=>i);
+  order.sort(()=>Math.random()-.5);
+  hideAll();document.getElementById("quiz").classList.remove("hidden");
+  renderQuestion();
+}
+function renderQuestion(){
+  let q=stages[currentStage][order[index]];
+  document.getElementById("stageName").textContent=t("stages")[currentStage];
+  document.getElementById("questionNumber").textContent=t("question")+" "+(index+1)+" / "+order.length;
+  document.getElementById("quizBar").style.width=(index/order.length*100)+"%";
+  document.getElementById("question").textContent=text(q.q);
+  document.getElementById("feedback").textContent="";
+  document.getElementById("explanation").textContent="";
+  document.getElementById("nextButton").classList.add("hidden");
+  document.getElementById("answers").innerHTML="";
+  answered=false;
+  let options=q.a.map((a,i)=>({a:a,z:q.z[i],correct:i===q.c}));
+  options.sort(()=>Math.random()-.5);
+  options.forEach(option=>{
+    let b=document.createElement("button");
+    b.className="answer";
+    b.textContent=lang==="en"?option.a:option.z;
+    b.onclick=()=>chooseAnswer(b,option.correct,q);
+    document.getElementById("answers").appendChild(b);
+  });
+}
+function chooseAnswer(button,isCorrect,q){
+  if(answered)return;
+  answered=true;
+  let buttons=[...document.querySelectorAll(".answer")];
+  buttons.forEach(b=>b.disabled=true);
+  if(isCorrect){
+    score++;
+    button.classList.add("correct");
+    document.getElementById("feedback").textContent="✓ "+t("correct");
+  }else{
+    button.classList.add("wrong");
+    document.getElementById("feedback").textContent="✗ "+t("incorrect");
+    let correctAnswer=lang==="en"?q.a[q.c]:q.z[q.c];
+    let already=wrongSaved.some(x=>x.q===q.q[0]);
+    if(!already)wrongSaved.push({q:q.q,a:q.a,z:q.z,c:q.c,e:q.e});
+    localStorage.setItem("atomicWrong",JSON.stringify(wrongSaved));
+    document.getElementById("feedback").textContent+=" "+correctAnswer;
+  }
+  document.getElementById("explanation").textContent=t("explain")+text(q.e);
+  document.getElementById("nextButton").classList.remove("hidden");
+  buttons.forEach(b=>{
+    let correct=lang==="en"?q.a[q.c]:q.z[q.c];
+    if(b.textContent===correct)b.classList.add("correct");
+  });
+}
+function nextQuestion(){
+  if(!answered)return;
+  index++;
+  if(index>=order.length){
+    completed[currentStage]=Math.max(completed[currentStage]||0,score);
+    localStorage.setItem("atomicCompleted",JSON.stringify(completed));
+    hideAll();document.getElementById("result").classList.remove("hidden");
+    renderResult();
+  }else renderQuestion();
+}
+function renderResult(){
+  let stars=score===8?3:score>=6?2:1;
+  document.getElementById("resultTitle").textContent=t("finish");
+  document.getElementById("resultStars").textContent="⭐".repeat(stars);
+  document.getElementById("resultScore").textContent=t("score")+": "+score+" / 8";
+  document.getElementById("resultMessage").textContent=score===8?t("perfect"):t("great");
+}
+function retryStage(){startStage(currentStage)}
+function goHome(){
+  hideAll();document.getElementById("home").classList.remove("hidden");updateHome();
+}
+function showWrong(){
+  hideAll();document.getElementById("wrongPage").classList.remove("hidden");
+  let list=document.getElementById("wrongList");list.innerHTML="";
+  if(!wrongSaved.length){list.textContent=t("empty");return;}
+  wrongSaved.forEach(item=>{
+    let div=document.createElement("div");div.className="card";
+    div.innerHTML="<strong>"+text(item.q)+"</strong><p>"+(lang==="en"?item.a[item.c]:item.z[item.c])+"</p><p class='muted'>"+text(item.e)+"</p>";
+    list.appendChild(div);
+  });
+}
+function resetGame(){
+  if(!confirm(t("confirm")))return;
+  completed={};wrongSaved=[];
+  localStorage.removeItem("atomicCompleted");
+  localStorage.removeItem("atomicWrong");
+  goHome();
+}
+updateHome();
+</script>
+</body>
+</html>
