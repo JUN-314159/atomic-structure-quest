@@ -753,7 +753,7 @@ Math.abs(e.y-b.y)<(e.boss?48:20)
     arcadeScore+=10;
   }
 }
-    
+  });   
   if(enemies.length===0){
   if(level===6){
     endArcade(true);
@@ -782,12 +782,6 @@ Math.abs(e.y-b.y)<(e.boss?48:20)
     updateArcadeInfo();
     if(lives<=0){endArcade(false);return;}
     makeEnemies();
-  }
-
-  if(enemies.length===0){
-    level++;
-    makeEnemies();
-    document.getElementById("arcadeMessage").textContent="WAVE "+level+"!";
   }
 
   drawArcade();
@@ -830,7 +824,6 @@ document.addEventListener("keyup",e=>{
 });
 
 // Initial arcade display
-drawArcade();
 
 updateHome();
 </script>
