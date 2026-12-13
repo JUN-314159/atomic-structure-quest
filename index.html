@@ -598,6 +598,27 @@ function updateArcadeInfo(){
   document.getElementById("arcadeLives").textContent = "LIVES: "+lives;
   document.getElementById("arcadeLevel").textContent = "LEVEL: "+level;
 }
+  
+  function drawBossHealth(){
+  const boss=enemies.find(e=>e.boss);
+  if(!boss)return;
+
+  const barW=240;
+  const barH=14;
+  const x=(W-barW)/2;
+  const y=20;
+
+  ctx.fillStyle="#222";
+  ctx.fillRect(x-2,y-2,barW+4,barH+4);
+
+  ctx.fillStyle="#ff3333";
+  ctx.fillRect(x,y,barW*(boss.hp/30),barH);
+
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 14px Arial";
+  ctx.textAlign="center";
+  ctx.fillText("NUCLEUS  "+boss.hp+" / 30",W/2,y+34);
+}
 
 function drawEnemy(e){
   ctx.save();
@@ -647,13 +668,46 @@ function drawArcade(){
   ctx.restore();
 
   enemies.forEach(drawEnemy);
+  
+  drawBossHealth();
 
   ctx.fillStyle="#fff36a";
   bullets.forEach(b=>{
     ctx.fillRect(b.x-3,b.y-10,6,15);
   });
 }
+function drawBossHealth(){
+  const boss = enemies.find(e => e.isBoss);
+  if(!boss) return;
 
+  const barW = 240;
+  const barH = 14;
+  const x = (W - barW) / 2;
+  const y = 22;
+
+  ctx.save();
+
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x, y, barW, barH);
+
+  ctx.fillStyle = "#ff3b5c";
+  ctx.fillRect(
+    x, y,
+    barW * Math.max(0, boss.hp / boss.maxHp),
+    barH
+  );
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, barW, barH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 14px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("BOSS HP", W / 2, y - 5);
+
+  ctx.restore();
+}
 function arcadeLoop(){
   if(!playing)return;
 
@@ -670,28 +724,59 @@ function arcadeLoop(){
 
   let edge=false;
   enemies.forEach(e=>{
-    e.x+=enemyDirection*(1.1+level*.25);
+    e.x+=enemyDirection*(e.boss?1.08:1.1+level*.25);
     if(e.x>W-25||e.x<25)edge=true;
   });
 
   if(edge){
     enemyDirection*=-1;
-    enemies.forEach(e=>e.y+=18);
+    enemies.forEach(e=>{if(!e.boss)e.y+=18;});
   }
 
   bullets.forEach(b=>{
     const hit=enemies.findIndex(e=>
-      Math.abs(e.x-b.x)<23 && Math.abs(e.y-b.y)<20
+      Math.abs(e.x-b.x)<(e.boss?48:23) &&
+Math.abs(e.y-b.y)<(e.boss?48:20)
     );
     if(hit!==-1){
+  const target=enemies[hit];
+  b.y=-20;
+
+  if(target.boss){
+    target.hp--;
+    if(target.hp<=0){
       enemies.splice(hit,1);
-      b.y=-20;
-      arcadeScore+=10;
+      arcadeScore+=500;
     }
-  });
+  }else{
+    enemies.splice(hit,1);
+    arcadeScore+=10;
+  }
+}
+    
+  if(enemies.length===0){
+  if(level===6){
+    endArcade(true);
+    return;
+  }
 
-  bullets=bullets.filter(b=>b.y>0);
+  level++;
 
+  if(level===6){
+    enemies=[{
+      x:W/2,
+      y:90,
+      name:"NUCLEUS",
+      color:"#ffcc44",
+      boss:true,
+      hp:30
+    }];
+    document.getElementById("arcadeMessage").textContent="FINAL BOSS: NUCLEUS!";
+  }else{
+    makeEnemies();
+    document.getElementById("arcadeMessage").textContent="WAVE "+level+"!";
+  }
+}
   if(enemies.some(e=>e.y>H-90)){
     lives--;
     updateArcadeInfo();
