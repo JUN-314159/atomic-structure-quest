@@ -511,6 +511,9 @@ Defend the atom universe!
 <p id="arcadeMessage" style="text-align:center;color:#fff">
 Press START to play!
 </p>
+<p id="hellMode" style="display:none;text-align:center;color:#ff3030;font-weight:bold;font-size:22px;text-shadow:0 0 12px red;">
+🔥 HELL MODE 🔥
+</p>
 <div class="arcadeControls">
 <button id="arcadeLeft">◀</button>
 <button id="arcadeFire">🔥 FIRE</button>
@@ -719,6 +722,8 @@ function drawBossHealth(){
 }
 function arcadeLoop(){
   if(!playing)return;
+  
+  document.getElementById("hellMode").style.display = level >= 7 ? "block" : "none";
 
   if(keys.left)player.x=Math.max(25,player.x-5);
   if(keys.right)player.x=Math.min(W-25,player.x+5);
@@ -733,13 +738,13 @@ function arcadeLoop(){
 
   let edge=false;
   enemies.forEach(e=>{
-    e.x+=enemyDirection*(e.boss?1.08:1.1+level*.25);
+    e.x+=enemyDirection*(e.boss?1.08:1.1+Math.min(level,7)*.18);
     if(e.x>W-25||e.x<25)edge=true;
   });
 
   if(edge){
     enemyDirection*=-1;
-    enemies.forEach(e=>{if(!e.boss)e.y+=18;});
+    enemies.forEach(e=>{e.y+=18;});
   }
 
   bullets.forEach(b=>{
@@ -802,8 +807,26 @@ Math.abs(e.y-b.y)<(e.boss?48:20)
 function endArcade(){
   playing=false;
   cancelAnimationFrame(animationId);
+
   document.getElementById("arcadeMessage").textContent =
     "GAME OVER — SCORE: "+arcadeScore;
+
+  ctx.save();
+
+  ctx.fillStyle="rgba(0,0,0,0.75)";
+  ctx.fillRect(0,0,W,H);
+
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  ctx.shadowColor="#ff0000";
+  ctx.shadowBlur=25;
+
+  ctx.fillStyle="#ff3030";
+  ctx.font="bold 64px Arial";
+  ctx.fillText("WASTED",W/2,H/2);
+
+  ctx.restore();
 }
   
 document.getElementById("arcadeStart").onclick=startArcade;
