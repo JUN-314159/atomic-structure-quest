@@ -765,27 +765,28 @@ Math.abs(e.y-b.y)<(e.boss?48:20)
   });   
   if(enemies.length===0){
   if(level===6){
-    endArcade(true);
-    return;
-  }
-
-  level++;
-
-  if(level===6){
-    enemies=[{
-      x:W/2,
-      y:90,
-      name:"NUCLEUS",
-      color:"#ffcc44",
-      boss:true,
-      hp:30
-    }];
-    document.getElementById("arcadeMessage").textContent="FINAL BOSS: NUCLEUS!";
-  }else{
+    level=7;
     makeEnemies();
-    document.getElementById("arcadeMessage").textContent="WAVE "+level+"!";
+    document.getElementById("arcadeMessage").textContent="WASTED";
+  }else{
+    level++;
+    if(level===6){
+      enemies=[{
+        x:W/2,
+        y:90,
+        name:"NUCLEUS",
+        color:"#ffcc44",
+        boss:true,
+        hp:30
+      }];
+      document.getElementById("arcadeMessage").textContent="FINAL BOSS: NUCLEUS!";
+    }else{
+      makeEnemies();
+      document.getElementById("arcadeMessage").textContent="WAVE "+level+"!";
+    }
   }
 }
+
   if(enemies.some(e=>e.y>H-90)){
     lives--;
     updateArcadeInfo();
@@ -798,33 +799,13 @@ Math.abs(e.y-b.y)<(e.boss?48:20)
   animationId=requestAnimationFrame(arcadeLoop);
 }
 
-function endArcade(won){
+function endArcade(){
   playing=false;
   cancelAnimationFrame(animationId);
   document.getElementById("arcadeMessage").textContent =
-    won ? "MISSION COMPLETE!" : "GAME OVER — SCORE: "+arcadeScore;
-  if(won){
-  ctx.save();
-  ctx.fillStyle="rgba(0,0,0,0.75)";
-  ctx.fillRect(0,0,W,H);
-
-  ctx.textAlign="center";
-  ctx.textBaseline="middle";
-  ctx.shadowColor="#38dfff";
-  ctx.shadowBlur=25;
-
-  ctx.fillStyle="#ffffff";
-  ctx.font="bold 38px Arial";
-  ctx.fillText("MISSION",W/2,H/2-30);
-
-  ctx.fillStyle="#38dfff";
-  ctx.font="bold 48px Arial";
-  ctx.fillText("COMPLETE!",W/2,H/2+30);
-
-  ctx.restore();
+    "GAME OVER — SCORE: "+arcadeScore;
 }
-}
-
+  
 document.getElementById("arcadeStart").onclick=startArcade;
 
 function holdButton(id,key){
